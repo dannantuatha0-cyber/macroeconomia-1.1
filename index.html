@@ -1,0 +1,277 @@
+import React, { useState } from "react"; // Corrigido: 'import' minúsculo
+import {
+  AreaChart, Area, BarChart, Bar, LineChart, Line,
+  ScatterChart, Scatter, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend, ResponsiveContainer, ReferenceLine
+} from "recharts";
+
+/* ── DADOS (Mantidos conforme o original) ── */
+const gdpData = [
+  { ano:"2014", Brasil:2.5, EUA:2.3, China:7.3 },
+  { ano:"2015", Brasil:-3.5, EUA:2.9, China:6.9 },
+  { ano:"2016", Brasil:-3.3, EUA:1.6, China:6.7 },
+  { ano:"2017", Brasil:1.3, EUA:2.3, China:6.9 },
+  { ano:"2018", Brasil:1.8, EUA:2.9, China:6.7 },
+  { ano:"2019", Brasil:1.2, EUA:2.3, China:6.0 },
+  { ano:"2020", Brasil:-3.9, EUA:-2.8, China:2.2 },
+  { ano:"2021", Brasil:5.0, EUA:5.7, China:8.4 },
+  { ano:"2022", Brasil:3.0, EUA:1.9, China:3.0 },
+  { ano:"2023", Brasil:2.9, EUA:2.5, China:5.2 },
+  { ano:"2024", Brasil:3.4, EUA:2.8, China:4.9 },
+  { ano:"2025", Brasil:2.3, EUA:1.8, China:4.9 },
+];
+
+const ipcaData = [
+  { per:"Jan/22", IPCA:0.54 }, { per:"Abr/22", IPCA:1.06 },
+  { per:"Jul/22", IPCA:-0.68 }, { per:"Out/22", IPCA:0.59 },
+  { per:"Jan/23", IPCA:0.53 }, { per:"Abr/23", IPCA:0.61 },
+  { per:"Jul/23", IPCA:-0.07 }, { per:"Out/23", IPCA:0.24 },
+  { per:"Jan/24", IPCA:0.42 }, { per:"Abr/24", IPCA:0.38 },
+  { per:"Jul/24", IPCA:0.38 },   { per:"Out/24", IPCA:0.56 },
+  { per:"Jan/25", IPCA:0.16 }, { per:"Abr/25", IPCA:0.43 },
+  { per:"Jul/25", IPCA:0.38 }, { per:"Out/25", IPCA:0.29 },
+];
+
+const selicData = [
+  { per:"Jan/21", Selic:2.0 }, { per:"Jun/21", Selic:4.25 },
+  { per:"Jan/22", Selic:9.25 }, { per:"Jun/22", Selic:13.25 },
+  { per:"Dez/22", Selic:13.75 }, { per:"Jun/23", Selic:13.75 },
+  { per:"Dez/23", Selic:11.75 }, { per:"Jun/24", Selic:10.5 },
+  { per:"Dez/24", Selic:12.25 }, { per:"Mar/25", Selic:13.25 },
+  { per:"Jun/25", Selic:15.0 }, { per:"Dez/25", Selic:15.0 },
+];
+
+const desempregoData = [
+  { ano:"2015", taxa:8.5 }, { ano:"2016", taxa:11.5 },
+  { ano:"2017", taxa:12.7 }, { ano:"2018", taxa:12.3 },
+  { ano:"2019", taxa:11.9 }, { ano:"2020", taxa:13.5 },
+  { ano:"2021", taxa:13.2 }, { ano:"2022", taxa:9.3 },
+  { ano:"2023", taxa:7.8 }, { ano:"2024", taxa:6.2 },
+];
+
+const cambioData = [
+  { per:"2015", BRL:3.33 }, { per:"2016", BRL:3.49 },
+  { per:"2017", BRL:3.19 }, { per:"2018", BRL:3.87 },
+  { per:"2019", BRL:4.03 }, { per:"2020", BRL:5.40 },
+  { per:"2021", BRL:5.39 }, { per:"2022", BRL:5.16 },
+  { per:"2023", BRL:4.99 }, { per:"2024", BRL:5.71 },
+  { per:"mai/25", BRL:5.85 },
+];
+
+const phillipsData = [
+  { d:13.5, i:3.45, ano:"2020" }, { d:13.2, i:10.06, ano:"2021" },
+  { d:9.3, i:5.79, ano:"2022" }, { d:7.8, i:4.62, ano:"2023" },
+  { d:6.2, i:4.83, ano:"2024" }, { d:12.7, i:2.95, ano:"2017" },
+  { d:12.3, i:3.75, ano:"2018" }, { d:11.9, i:4.31, ano:"2019" },
+];
+
+const insights = {
+  pib: [
+    { label: "Recessão 2015–16", txt: "O Brasil enfrentou uma grave recessão com quedas de -3,5% e -3,3%. Causas: ajuste fiscal e crise das commodities." },
+    { label: "Pandemia 2020", txt: "China foi a única a crescer (2,2%). Brasil caiu -3,9% e EUA -2,8%." },
+    { label: "Recuperação 2021", txt: "Efeito rebote. China liderou com 8,4%, EUA 5,7% e Brasil 5,0%." },
+  ],
+  ipca: [
+    { label: "Pico Abr/22", txt: "IPCA de 1,06%: reflexo da guerra na Ucrânia e custos de energia." },
+    { label: "Deflação Jul/22", txt: "Resultado da redução do ICMS sobre combustíveis e energia." },
+    { label: "Convergência 2024", txt: "Estabilização mensal, mas pressão sobre o Banco Central continua." },
+  ],
+  selic: [
+    { label: "Mínimo histórico", txt: "Selic a 2% em 2021 para estimular a economia na pandemia." },
+    { label: "Ciclo de alta", txt: "Aperto monetário agressivo para conter inflação de dois dígitos." },
+    { label: "Aperto 2025", txt: "Elevação para 15% para ancorar expectativas inflacionárias." },
+  ],
+  desemprego: [
+    { label: "Pico 2017", txt: "Desemprego de 12,7% refletindo o rastro da crise anterior." },
+    { label: "Impacto pandemia", txt: "Taxa de 13,5% contida parcialmente por auxílios governamentais." },
+    { label: "Mínima histórica", txt: "Em 2024, caiu a 6,2%, menor nível da série do IBGE." },
+  ],
+  cambio: [
+    { label:"Choque 2020", txt:"Dólar a R$ 5,40 com a fuga de capitais no início da crise sanitária." },
+    { label:"2024–25", txt:"Pressão fiscal e juros externos mantêm o real depreciado acima de R$ 5,80." },
+  ],
+  phillips: [
+    { label: "Conceito", txt: "Relação inversa entre inflação e desemprego no curto prazo." },
+    { label: "Anomalia 2021", txt: "Inflação alta com desemprego alto (choques de oferta)." },
+  ],
+};
+
+/* ── COMPONENTES AUXILIARES ── */
+const Tip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background:"#0d0d1a", border:"1px solid #ffd200", borderRadius:8, padding:"10px", fontSize:12 }}>
+      <p style={{ color:"#ffd200", fontWeight:700, marginBottom:4 }}>{label || payload[0]?.payload?.ano}</p>
+      {payload.map((p,i) => (
+        <p key={i} style={{ color:p.color, margin:"2px 0" }}>{p.name}: <b>{Number(p.value).toFixed(2)}%</b></p>
+      ))}
+    </div>
+  );
+};
+
+function InsightPanel({ items }) {
+  const [active, setActive] = useState(0);
+  return (
+    <div style={{ marginTop:20 }}>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:12 }}>
+        {items.map((it,i) => (
+          <button key={i} onClick={() => setActive(i)} style={{
+            padding:"6px 12px", borderRadius:20, fontSize:11, cursor:"pointer",
+            border: i===active ? "1px solid #ffd200" : "1px solid rgba(255,255,255,0.1)",
+            background: i===active ? "rgba(255,210,0,0.2)" : "transparent",
+            color: i===active ? "#ffd200" : "#888",
+          }}>{it.label}</button>
+        ))}
+      </div>
+      <div style={{ background:"rgba(255,210,0,0.05)", padding:"12px", borderRadius:8, borderLeft:"3px solid #ffd200" }}>
+        <p style={{ color:"#ccc", fontSize:13, margin:0 }}>{items[active].txt}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ── GRÁFICOS ── */
+const G1 = () => {
+  const [on, setOn] = useState(["Brasil","EUA","China"]);
+  const cores = { Brasil:"#ffd200", EUA:"#64b5f6", China:"#ef5350" };
+  const tog = k => setOn(p => p.includes(k) ? p.filter(x=>x!==k) : [...p,k]);
+  
+  return (
+    <>
+      <div style={{ display:"flex", gap:10, marginBottom:10 }}>
+        {Object.keys(cores).map(k => (
+          <label key={k} style={{ color: cores[k], fontSize: 12, cursor: "pointer" }}>
+            <input type="checkbox" checked={on.includes(k)} onChange={() => tog(k)} /> {k}
+          </label>
+        ))}
+      </div>
+      <ResponsiveContainer width="100%" height={250}>
+        <AreaChart data={gdpData}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+          <XAxis dataKey="ano" tick={{fill:"#666", fontSize:11}} />
+          <YAxis tick={{fill:"#666", fontSize:11}} />
+          <Tooltip content={<Tip/>} />
+          {["Brasil","EUA","China"].map(k => on.includes(k) && (
+            <Area key={k} type="monotone" dataKey={k} stroke={cores[k]} fill={cores[k]} fillOpacity={0.1} />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+      <InsightPanel items={insights.pib}/>
+    </>
+  );
+};
+
+const G2 = () => (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <BarChart data={ipcaData}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+        <XAxis dataKey="per" tick={{fontSize:10}} />
+        <YAxis />
+        <Tooltip content={<Tip/>} />
+        <Bar dataKey="IPCA" fill="#ffd200" />
+      </BarChart>
+    </ResponsiveContainer>
+    <InsightPanel items={insights.ipca}/>
+  </>
+);
+
+const G3 = () => (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <AreaChart data={selicData}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+        <XAxis dataKey="per" />
+        <YAxis domain={[0, 16]} />
+        <Tooltip content={<Tip/>} />
+        <Area type="stepAfter" dataKey="Selic" stroke="#64b5f6" fill="#64b5f6" fillOpacity={0.2} />
+      </AreaChart>
+    </ResponsiveContainer>
+    <InsightPanel items={insights.selic}/>
+  </>
+);
+
+const G4 = () => (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <BarChart data={desempregoData}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+        <XAxis dataKey="ano" />
+        <YAxis domain={[0, 15]} />
+        <Tooltip content={<Tip/>} />
+        <Bar dataKey="taxa" fill="#81c784" />
+      </BarChart>
+    </ResponsiveContainer>
+    <InsightPanel items={insights.desemprego}/>
+  </>
+);
+
+const G5 = () => (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <ScatterChart>
+        <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+        <XAxis type="number" dataKey="d" name="Desemprego" unit="%" domain={[5, 15]} />
+        <YAxis type="number" dataKey="i" name="Inflação" unit="%" domain={[2, 11]} />
+        <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+        <Scatter name="Phillips" data={phillipsData} fill="#ffd200" />
+      </ScatterChart>
+    </ResponsiveContainer>
+    <InsightPanel items={insights.phillips}/>
+  </>
+);
+
+const G6 = () => (
+  <>
+    <ResponsiveContainer width="100%" height={250}>
+      <LineChart data={cambioData}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#222" />
+        <XAxis dataKey="per" />
+        <YAxis domain={['auto', 'auto']} />
+        <Tooltip />
+        <Line type="monotone" dataKey="BRL" stroke="#81c784" strokeWidth={3} dot={{ r: 4 }} />
+      </LineChart>
+    </ResponsiveContainer>
+    <InsightPanel items={insights.cambio}/>
+  </>
+);
+
+/* ── APP PRINCIPAL ── */
+const tabs = [
+  { id:"pib", label:"PIB", title:"Crescimento do PIB", C:G1 },
+  { id:"ipca", label:"Inflação", title:"IPCA Mensal", C:G2 },
+  { id:"selic", label:"Selic", title:"Taxa Selic", C:G3 },
+  { id:"desemprego", label:"Emprego", title:"Taxa de Desemprego", C:G4 },
+  { id:"cambio", label:"Câmbio", title:"Dólar (USD/BRL)", C:G6 },
+  { id:"phillips", label:"Phillips", title:"Curva de Phillips", C:G5 },
+];
+
+export default function App() {
+  const [active, setActive] = useState("pib");
+  const tab = tabs.find(t => t.id === active);
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#080810", color:"#fff", padding:"20px", fontFamily:"sans-serif" }}>
+      <div style={{ maxWidth:800, margin:"0 auto" }}>
+        <h1 style={{ fontSize:24, marginBottom:5 }}>Dashboard Macroeconômico</h1>
+        <p style={{ color:"#666", fontSize:14, marginBottom:20 }}>Análise de indicadores do Brasil e Mundo</p>
+
+        <div style={{ display:"flex", gap:5, flexWrap:"wrap", marginBottom:20 }}>
+          {tabs.map(t => (
+            <button key={t.id} onClick={() => setActive(t.id)} style={{
+              padding:"8px 16px", borderRadius:4, cursor:"pointer",
+              background: t.id===active ? "#ffd200" : "#1a1a2e",
+              color: t.id===active ? "#000" : "#ccc",
+              border: "none", fontWeight: "bold"
+            }}>{t.label}</button>
+          ))}
+        </div>
+
+        <div style={{ background:"#11111d", padding:"25px", borderRadius:12, border:"1px solid #222" }}>
+          <h2 style={{ marginTop:0, fontSize:18 }}>{tab.title}</h2>
+          <tab.C />
+        </div>
+      </div>
+    </div>
+  );
+}
